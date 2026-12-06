@@ -74,7 +74,7 @@ body:not(.v-group) .grouponly{display:none !important}
 
 /* ---- グループ分け ---- */
 .gcols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-@media (max-width:600px){.gcols{grid-template-columns:1fr}}
+@media (max-width:600px){.gcols{grid-template-columns:1fr 1fr}}
 .gcol{border:2px solid #2b3a4f;border-radius:6px;overflow:hidden;background:#fff}
 .gcol .gh{display:flex;align-items:baseline;gap:6px;padding:4px 8px;background:var(--gc);font-weight:700}
 .gcol .gh [contenteditable]{outline:none;border-bottom:1px dashed #6b7a90;min-width:3em}
@@ -83,13 +83,17 @@ body:not(.v-group) .grouponly{display:none !important}
 .gcol ol:empty::before{content:"(まだだれもいません)";color:#99a;margin-left:-1.6em}
 .gcol li .gl{color:#555;font-size:12px;margin-right:4px}
 .gcol.g1{--gc:#dbe8fb}.gcol.g2{--gc:#fde2cf}.gcol.g3{--gc:#d9f0dc}
+.gcol.g4{--gc:#eadcf5}.gcol.g5{--gc:#fbd9d9}.gcol.g6{--gc:#f7ecc2}
 .gnone{margin-top:8px;font-size:13px;color:#444}
-body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-.stu .gbtns{display:flex;gap:4px;margin-left:auto}
-.stu .gbtns button{padding:4px 0;width:34px;font-size:13px;border-radius:6px}
+body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.stu .gbtns{display:flex;gap:3px;margin-left:auto}
+.stu .gbtns button{padding:4px 0;width:30px;font-size:13px;border-radius:6px}
 .stu .gbtns button.on.b1{background:#2563b0;border-color:#2563b0;color:#fff}
 .stu .gbtns button.on.b2{background:#c2570c;border-color:#c2570c;color:#fff}
 .stu .gbtns button.on.b3{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.stu .gbtns button.on.b4{background:#7b3fa0;border-color:#7b3fa0;color:#fff}
+.stu .gbtns button.on.b5{background:#c62828;border-color:#c62828;color:#fff}
+.stu .gbtns button.on.b6{background:#8a6d00;border-color:#8a6d00;color:#fff}
 
 /* ---- 名簿 ---- */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px}
@@ -128,7 +132,7 @@ body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
   .head [contenteditable]:empty::before{content:none}
   .gcol .gh [contenteditable]{border-bottom:none}
   .gcols{grid-template-columns:repeat(3,1fr)}
-  .gcol ol{font-size:12pt}
+  .gcol ol{font-size:11pt;line-height:1.6}
   .seat.target{background:none}
   .chart{height:var(--print-h);grid-template-rows:auto repeat(5,1fr);column-gap:7mm;row-gap:4mm}
   .chart.flipped{grid-template-rows:repeat(5,1fr) auto}
@@ -187,7 +191,7 @@ body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 
   <div class="panel noprint">
     <h2>名簿 <span class="status" id="count"></span></h2>
-    <div class="hint grouponly">生徒ごとに 1・2・3 を押すと、そのグループに入ります。同じ数字をもう一度押すと外れます。グループの名前は、上の表の見出しをタップして書きかえられます。座席表の席には関係しません。</div>
+    <div class="hint grouponly">生徒ごとに 1〜6 を押すと、そのグループに入ります。同じ数字をもう一度押すと外れます。グループの名前は、上の表の見出しをタップして書きかえられます。座席表の席には関係しません。</div>
     <div class="hint seatonly">生徒をタップして選び、座席表の席をタップすると、その席に入ります。席を先にタップして、一覧から選ぶこともできます。机の名前(A1 など)をタップしてから別の机をタップすると、3人まとめて入れ替わります。まちがえたときは「元に戻す」を押してください。</div>
     <div class="roster" id="roster"></div>
   </div>
@@ -229,8 +233,9 @@ body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 
   var state = { students:[], seats:{}, title:"座席表", klass:"", date:"",
                 paper:"portrait", write:"vertical", flip:"0",
-                view:"seat", groups:{}, gnames:["グループ1","グループ2","グループ3"] };
-  var GNAMES = ["グループ1","グループ2","グループ3"];
+                view:"seat", groups:{}, gnames:["グループ1","グループ2","グループ3","グループ4","グループ5","グループ6"] };
+  var GNAMES = ["グループ1","グループ2","グループ3","グループ4","グループ5","グループ6"];
+  var NG = 6, GLIST = [1,2,3,4,5,6];
   var selected = null;   // 選択中の生徒番号
   var picking = null;    // 生徒を選んでいる席
   var deskSel = null;    // 入れ替え元に選んだ机(例 "B3")
@@ -287,6 +292,8 @@ body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
   }
 
   function render(){
+    if(!state.gnames) state.gnames = [];
+    while(state.gnames.length < NG) state.gnames.push(GNAMES[state.gnames.length]);
     var flip = state.flip==="1";
     var chart = $("chart");
     chart.className = "chart " + state.write;
@@ -345,7 +352,7 @@ body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
         b.children[0].textContent = st.no;
         b.children[1].textContent = st.grade ? gradeLabel(st.grade) : "";
         b.children[2].textContent = st.name;
-        [1,2,3].forEach(function(g){
+        GLIST.forEach(function(g){
           var x = document.createElement("button");
           x.className = "b" + g + (state.groups[st.no] === g ? " on" : "");
           x.textContent = g; x.dataset.g = g; x.dataset.no = st.no;
@@ -368,10 +375,10 @@ body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
       ro.appendChild(b);
     });
     $("btnUndo").disabled = !history.length;
-    var cnt = [0,0,0,0];
+    var cnt = [0,0,0,0,0,0,0];
     state.students.forEach(function(st){ cnt[state.groups[st.no] || 0]++; });
     $("count").textContent = !state.students.length ? "(まだ名簿がありません)"
-      : grp ? "(" + state.students.length + "人中 1: " + cnt[1] + "人 / 2: " + cnt[2] + "人 / 3: " + cnt[3] + "人 / 未定: " + cnt[0] + "人)"
+      : grp ? "(" + state.students.length + "人中 " + GLIST.map(function(g){ return g + ": " + cnt[g] + "人"; }).join(" / ") + " / 未定: " + cnt[0] + "人)"
       : "(" + state.students.length + "人中 " + seated + "人の席が決まっています)";
     renderGroups(cnt);
 
@@ -383,11 +390,11 @@ body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
       ":root{--print-h:" + (state.paper==="portrait" ? "250mm" : "165mm") + "}";
   }
 
-  // グループ分けの表(3列)
+  // グループ分けの表(6つ、3列×2段)
   function renderGroups(cnt){
     $("gMeta").textContent = [state.klass ? "クラス:" + state.klass : "", state.date ? "日付:" + state.date : ""].join("　");
     var box = $("gcols"); box.innerHTML = "";
-    [1,2,3].forEach(function(g){
+    GLIST.forEach(function(g){
       var col = document.createElement("div");
       col.className = "gcol g" + g;
       col.innerHTML = '<div class="gh"><span contenteditable="true"></span><span class="cnt"></span></div><ol></ol>';
