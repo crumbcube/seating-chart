@@ -65,6 +65,32 @@ button:disabled{opacity:.45;cursor:default}
 .horizontal .seat .nm span{font-size:min(15px, calc(96cqw / var(--n)), 60cqh)}
 .flip-note{font-size:11px;color:#555;text-align:right;margin-top:4px}
 
+/* ---- 切り替えの札 ---- */
+.tabs{display:flex;gap:4px;margin-bottom:10px;border-bottom:2px solid var(--accent)}
+.tabs button{border-radius:8px 8px 0 0;border-bottom:none;color:var(--sub);padding:8px 18px}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+body.v-group .seatonly{display:none !important}
+body:not(.v-group) .grouponly{display:none !important}
+
+/* ---- グループ分け ---- */
+.gcols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:600px){.gcols{grid-template-columns:1fr}}
+.gcol{border:2px solid #2b3a4f;border-radius:6px;overflow:hidden;background:#fff}
+.gcol .gh{display:flex;align-items:baseline;gap:6px;padding:4px 8px;background:var(--gc);font-weight:700}
+.gcol .gh [contenteditable]{outline:none;border-bottom:1px dashed #6b7a90;min-width:3em}
+.gcol .gh .cnt{margin-left:auto;font-size:12px;font-weight:400;white-space:nowrap}
+.gcol ol{margin:0;padding:6px 8px 8px 2.4em;font-size:14px;line-height:1.75}
+.gcol ol:empty::before{content:"(まだだれもいません)";color:#99a;margin-left:-1.6em}
+.gcol li .gl{color:#555;font-size:12px;margin-right:4px}
+.gcol.g1{--gc:#dbe8fb}.gcol.g2{--gc:#fde2cf}.gcol.g3{--gc:#d9f0dc}
+.gnone{margin-top:8px;font-size:13px;color:#444}
+body.v-group .roster{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.stu .gbtns{display:flex;gap:4px;margin-left:auto}
+.stu .gbtns button{padding:4px 0;width:34px;font-size:13px;border-radius:6px}
+.stu .gbtns button.on.b1{background:#2563b0;border-color:#2563b0;color:#fff}
+.stu .gbtns button.on.b2{background:#c2570c;border-color:#c2570c;color:#fff}
+.stu .gbtns button.on.b3{background:#2e7d32;border-color:#2e7d32;color:#fff}
+
 /* ---- 名簿 ---- */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px}
 .panel h2{font-size:16px;margin:0 0 8px}
@@ -100,6 +126,9 @@ button:disabled{opacity:.45;cursor:default}
   .sheet{box-shadow:none;border-radius:0;padding:0}
   .head [contenteditable]{border-bottom:none}
   .head [contenteditable]:empty::before{content:none}
+  .gcol .gh [contenteditable]{border-bottom:none}
+  .gcols{grid-template-columns:repeat(3,1fr)}
+  .gcol ol{font-size:12pt}
   .seat.target{background:none}
   .chart{height:var(--print-h);grid-template-rows:auto repeat(5,1fr);column-gap:7mm;row-gap:4mm}
   .chart.flipped{grid-template-rows:repeat(5,1fr) auto}
@@ -113,27 +142,32 @@ button:disabled{opacity:.45;cursor:default}
 </head>
 <body>
 <div class="wrap">
+  <div class="tabs noprint">
+    <button data-view="seat">座席表</button>
+    <button data-view="group">グループ分け</button>
+  </div>
   <div class="toolbar noprint">
     <button class="primary" id="btnRoster">名簿を入れる</button>
     <button id="btnPrint">印刷(A4)</button>
     <button id="btnUndo" disabled>↶ 元に戻す</button>
-    <label>用紙
+    <label class="seatonly">用紙
       <select id="optPaper"><option value="portrait">A4 縦</option><option value="landscape">A4 横</option></select>
     </label>
-    <label>名前
+    <label class="seatonly">名前
       <select id="optWrite"><option value="vertical">縦書き</option><option value="horizontal">横書き</option></select>
     </label>
-    <label>向き
+    <label class="seatonly">向き
       <select id="optFlip"><option value="0">ホワイトボードが上</option><option value="1">ホワイトボードが下(先生から見た図)</option></select>
     </label>
     <span class="spacer"></span>
     <button id="btnSave">控えを保存</button>
     <button id="btnLoad">控えを開く</button>
-    <button id="btnClear">席を全部空ける</button>
+    <button id="btnClear" class="seatonly">席を全部空ける</button>
+    <button id="btnGClear" class="grouponly">グループを全部外す</button>
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
   </div>
 
-  <div class="sheet" id="sheet">
+  <div class="sheet seatonly" id="sheet">
     <div class="head">
       <span class="title" contenteditable="true" id="hTitle" data-ph="タップして題を入力">座席表</span>
       <span class="meta">クラス:<span contenteditable="true" id="hClass" data-ph="タップして入力"></span></span>
@@ -142,12 +176,22 @@ button:disabled{opacity:.45;cursor:default}
     <div class="chart vertical" id="chart"></div>
   </div>
 
+  <div class="sheet grouponly" id="gsheet">
+    <div class="head">
+      <span class="title">グループ分け</span>
+      <span class="meta" id="gMeta"></span>
+    </div>
+    <div class="gcols" id="gcols"></div>
+    <div class="gnone" id="gnone"></div>
+  </div>
+
   <div class="panel noprint">
     <h2>名簿 <span class="status" id="count"></span></h2>
-    <div class="hint">生徒をタップして選び、座席表の席をタップすると、その席に入ります。席を先にタップして、一覧から選ぶこともできます。机の名前(A1 など)をタップしてから別の机をタップすると、3人まとめて入れ替わります。まちがえたときは「元に戻す」を押してください。</div>
+    <div class="hint grouponly">生徒ごとに 1・2・3 を押すと、そのグループに入ります。同じ数字をもう一度押すと外れます。グループの名前は、上の表の見出しをタップして書きかえられます。座席表の席には関係しません。</div>
+    <div class="hint seatonly">生徒をタップして選び、座席表の席をタップすると、その席に入ります。席を先にタップして、一覧から選ぶこともできます。机の名前(A1 など)をタップしてから別の机をタップすると、3人まとめて入れ替わります。まちがえたときは「元に戻す」を押してください。</div>
     <div class="roster" id="roster"></div>
   </div>
-  <div class="hint noprint" style="text-align:right">版 2026-10-31</div>
+  <div class="hint noprint" style="text-align:right">版 2026-12-06</div>
 </div>
 
 <!-- 名簿の入力 -->
@@ -184,20 +228,22 @@ button:disabled{opacity:.45;cursor:default}
   var KEY = "seating-chart-v1";
 
   var state = { students:[], seats:{}, title:"座席表", klass:"", date:"",
-                paper:"portrait", write:"vertical", flip:"0" };
+                paper:"portrait", write:"vertical", flip:"0",
+                view:"seat", groups:{}, gnames:["グループ1","グループ2","グループ3"] };
+  var GNAMES = ["グループ1","グループ2","グループ3"];
   var selected = null;   // 選択中の生徒番号
   var picking = null;    // 生徒を選んでいる席
   var deskSel = null;    // 入れ替え元に選んだ机(例 "B3")
   var history = [];      // 席の変更前の写し(元に戻す用)
 
   function remember(){
-    history.push(JSON.stringify({ seats:state.seats, students:state.students }));
+    history.push(JSON.stringify({ seats:state.seats, students:state.students, groups:state.groups }));
     if(history.length > 100) history.shift();
   }
   function undo(){
     if(!history.length) return;
     var h = JSON.parse(history.pop());
-    state.seats = h.seats; state.students = h.students;
+    state.seats = h.seats; state.students = h.students; state.groups = h.groups || {};
     selected = null; deskSel = null; save(); render();
   }
   // 机ごと3人を入れ替える(左は左、中は中、右は右へ)
@@ -208,6 +254,13 @@ button:disabled{opacity:.45;cursor:default}
       if(vb) state.seats[ka] = vb; else delete state.seats[ka];
       if(va) state.seats[kb] = va; else delete state.seats[kb];
     }
+    save(); render();
+  }
+
+  // 生徒をグループへ(同じグループをもう一度押すと外す)。座席とは別もの
+  function setGroup(no, g){
+    remember();
+    if(state.groups[no] === g) delete state.groups[no]; else state.groups[no] = g;
     save(); render();
   }
 
@@ -279,9 +332,30 @@ button:disabled{opacity:.45;cursor:default}
     if(selected) chart.querySelectorAll(".seat").forEach(function(el){ el.classList.add("target"); });
 
     // 名簿
+    var grp = state.view === "group";
+    document.body.classList.toggle("v-group", grp);
+    document.querySelectorAll(".tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.view === state.view); });
     var ro = $("roster"); ro.innerHTML = "";
     var seated = 0;
-    state.students.forEach(function(st){
+    if(grp){
+      state.students.forEach(function(st){
+        var b = document.createElement("div");
+        b.className = "stu" + (state.groups[st.no] ? "" : " unseated");
+        b.innerHTML = '<span class="n"></span><span class="g"></span><span class="m"></span><span class="gbtns"></span>';
+        b.children[0].textContent = st.no;
+        b.children[1].textContent = st.grade ? gradeLabel(st.grade) : "";
+        b.children[2].textContent = st.name;
+        [1,2,3].forEach(function(g){
+          var x = document.createElement("button");
+          x.className = "b" + g + (state.groups[st.no] === g ? " on" : "");
+          x.textContent = g; x.dataset.g = g; x.dataset.no = st.no;
+          x.title = state.gnames[g-1];
+          b.children[3].appendChild(x);
+        });
+        ro.appendChild(b);
+      });
+    }
+    else state.students.forEach(function(st){
       var k = seatOf(st.no); if(k) seated++;
       var b = document.createElement("div");
       b.className = "stu" + (k ? "" : " unseated") + (selected===st.no ? " selected" : "");
@@ -294,17 +368,65 @@ button:disabled{opacity:.45;cursor:default}
       ro.appendChild(b);
     });
     $("btnUndo").disabled = !history.length;
-    $("count").textContent = state.students.length
-      ? "(" + state.students.length + "人中 " + seated + "人の席が決まっています)"
-      : "(まだ名簿がありません)";
+    var cnt = [0,0,0,0];
+    state.students.forEach(function(st){ cnt[state.groups[st.no] || 0]++; });
+    $("count").textContent = !state.students.length ? "(まだ名簿がありません)"
+      : grp ? "(" + state.students.length + "人中 1: " + cnt[1] + "人 / 2: " + cnt[2] + "人 / 3: " + cnt[3] + "人 / 未定: " + cnt[0] + "人)"
+      : "(" + state.students.length + "人中 " + seated + "人の席が決まっています)";
+    renderGroups(cnt);
 
     $("hTitle").textContent = state.title;
     $("hClass").textContent = state.klass;
     $("hDate").textContent = state.date;
     $("optPaper").value = state.paper; $("optWrite").value = state.write; $("optFlip").value = state.flip;
-    $("pagestyle").textContent = "@page{size:A4 " + state.paper + ";margin:10mm}" +
+    $("pagestyle").textContent = "@page{size:A4 " + (grp ? "portrait" : state.paper) + ";margin:10mm}" +
       ":root{--print-h:" + (state.paper==="portrait" ? "250mm" : "165mm") + "}";
   }
+
+  // グループ分けの表(3列)
+  function renderGroups(cnt){
+    $("gMeta").textContent = [state.klass ? "クラス:" + state.klass : "", state.date ? "日付:" + state.date : ""].join("　");
+    var box = $("gcols"); box.innerHTML = "";
+    [1,2,3].forEach(function(g){
+      var col = document.createElement("div");
+      col.className = "gcol g" + g;
+      col.innerHTML = '<div class="gh"><span contenteditable="true"></span><span class="cnt"></span></div><ol></ol>';
+      var nm = col.querySelector("[contenteditable]");
+      nm.textContent = state.gnames[g-1]; nm.dataset.gi = g-1;
+      col.querySelector(".cnt").textContent = cnt[g] + "人";
+      var ol = col.querySelector("ol");
+      state.students.forEach(function(st){
+        if(state.groups[st.no] !== g) return;
+        var li = document.createElement("li");
+        li.innerHTML = '<span class="gl"></span><span></span>';
+        li.children[0].textContent = st.grade ? gradeLabel(st.grade) : "";
+        li.children[1].textContent = st.name;
+        ol.appendChild(li);
+      });
+      box.appendChild(col);
+    });
+    var rest = state.students.filter(function(st){ return !state.groups[st.no]; });
+    $("gnone").textContent = rest.length && rest.length < state.students.length
+      ? "まだ決まっていない人(" + rest.length + "人): " + rest.map(function(st){ return st.name; }).join("、") : "";
+  }
+  $("gcols").addEventListener("input", function(e){
+    var t = e.target.closest("[contenteditable]"); if(!t) return;
+    state.gnames[+t.dataset.gi] = t.textContent; save();
+  });
+  $("gcols").addEventListener("focusout", function(e){
+    var t = e.target.closest("[contenteditable]"); if(!t) return;
+    if(!t.textContent.trim()){ state.gnames[+t.dataset.gi] = GNAMES[+t.dataset.gi]; save(); render(); }
+  });
+  $("gcols").addEventListener("keydown", function(e){
+    if(e.key === "Enter" && e.target.closest("[contenteditable]")){ e.preventDefault(); e.target.blur(); }
+  });
+  document.querySelector(".tabs").addEventListener("click", function(e){
+    var b = e.target.closest("button[data-view]"); if(!b) return;
+    state.view = b.dataset.view; selected = null; deskSel = null; save(); render();
+  });
+  $("btnGClear").onclick = function(){
+    if(confirm("すべての生徒をグループから外します。名簿と席は残ります。よろしいですか?")){ remember(); state.groups = {}; save(); render(); }
+  };
 
   // ---- 名簿の読み込み ----
   // 1行 = 通し番号・学年・氏名。区切りはタブ(Excel)・カンマ・空白
@@ -356,33 +478,43 @@ button:disabled{opacity:.45;cursor:default}
       var i = find(function(o){ return o.no === n.no && !newNames[o.name]; });
       if(i >= 0){ used[i] = true; match[j] = i; }
     });
-    var seats = {}, kept = 0, added = 0, removed = 0;
+    var seats = {}, groups = {}, kept = 0, added = 0, removed = 0;
     newList.forEach(function(n, j){
       if(match[j] === undefined){ added++; return; }
+      var g = state.groups[oldList[match[j]].no];
+      if(g) groups[n.no] = g;
+      kept++;
       var k = seatByNo[oldList[match[j]].no];
-      if(k){ seats[k] = n.no; kept++; }
+      if(k) seats[k] = n.no;
     });
     oldList.forEach(function(o, i){ if(!used[i]) removed++; });
-    return { seats:seats, kept:kept, added:added, removed:removed };
+    return { seats:seats, groups:groups, kept:kept, added:added, removed:removed };
   }
 
   $("rOk").onclick = function(){
     var list = parseRoster($("taRoster").value);
     if(list.length > 54 && !confirm(list.length + "人います。席は54席です。このまま読み込みますか?")) return;
     remember();
+    var first = !state.students.length;
     var r = carrySeats(state.students, list);
     state.students = list;
     state.seats = r.seats;
+    state.groups = r.groups;
     selected = null; deskSel = null; save(); render();
     $("mRoster").classList.remove("open");
-    if(r.added || r.removed)
-      alert("名簿を読み込みました。\n席をそのまま引き継いだ人: " + r.kept + "人" +
-            (r.added ? "\n新しく入った人(席は未定): " + r.added + "人" : "") +
-            (r.removed ? "\n名簿から外れた人(席を空けました): " + r.removed + "人" : ""));
+    if(!first && (r.added || r.removed))
+      alert("名簿を読み込みました。\n席とグループをそのまま引き継いだ人: " + r.kept + "人" +
+            (r.added ? "\n新しく入った人(席・グループは未定): " + r.added + "人" : "") +
+            (r.removed ? "\n名簿から外れた人(席とグループから外しました): " + r.removed + "人" : ""));
   };
 
   // ---- 名簿の生徒をタップ ----
   $("roster").addEventListener("click", function(e){
+    if(state.view === "group"){
+      var x = e.target.closest("button[data-g]");
+      if(x) setGroup(x.dataset.no, +x.dataset.g);
+      return;
+    }
     var b = e.target.closest(".stu"); if(!b) return;
     selected = (selected===b.dataset.no) ? null : b.dataset.no;
     deskSel = null;
@@ -476,7 +608,7 @@ button:disabled{opacity:.45;cursor:default}
     var f = this.files[0]; if(!f) return;
     var rd = new FileReader();
     rd.onload = function(){
-      try{ var s = JSON.parse(rd.result); if(!s.students) throw 0; remember(); state = Object.assign(state, s); selected=null; deskSel=null; save(); render(); }
+      try{ var s = JSON.parse(rd.result); if(!s.students) throw 0; remember(); state = Object.assign(state, { groups:{}, gnames:GNAMES.slice() }, s); selected=null; deskSel=null; save(); render(); }
       catch(e){ alert("この控えは読めませんでした。"); }
     };
     rd.readAsText(f); this.value = "";
